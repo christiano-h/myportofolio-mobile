@@ -40,10 +40,14 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
    # Emulator Android (backend lokal)
    flutter run
    # Chrome / Flutter Web (backend lokal)
-   flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
-   # Target backend yang sudah di-deploy
+   #flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+   # Target backend yang sudah di-deploy (Emulator/Android)
    flutter run --dart-define=API_BASE_URL=https://christiano-hosea-myportofolio.pws.cs.ui.ac.id
+   # Target backend yang sudah di-deploy (Chrome / Flutter Web pada port 8080)
+   flutter run -d chrome --web-port=8080 --dart-define=API_BASE_URL=https://christiano-hosea-myportofolio.pws.cs.ui.ac.id
    ```
+
+   > **Catatan CORS (Flutter Web):** Origin `http://localhost:8080` telah didaftarkan pada `CORS_ALLOWED_ORIGINS` di environment PWS, sehingga pengujian Flutter Web ke server PWS perlu menggunakan `--web-port=8080` (port `5000` di macOS umumnya dipakai AirPlay Receiver).
 
    **Backend Django (DRF):**
    - Repositori: [https://github.com/christiano-h/myportofolio](https://github.com/christiano-h/myportofolio)
