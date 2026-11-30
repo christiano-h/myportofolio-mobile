@@ -42,10 +42,12 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
    # Chrome / Flutter Web (backend lokal)
    flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
    # Target backend yang sudah di-deploy
-   flutter run --dart-define=API_BASE_URL=https://<domain-django-kamu>
+   flutter run --dart-define=API_BASE_URL=https://christiano-hosea-myportofolio.pws.cs.ui.ac.id
    ```
 
-   **Backend Django (DRF):** [https://github.com/christiano-h/myportofolio](https://github.com/christiano-h/myportofolio)
+   **Backend Django (DRF):**
+   - Repositori: [https://github.com/christiano-h/myportofolio](https://github.com/christiano-h/myportofolio)
+   - URL API Deploy (PWS): [https://christiano-hosea-myportofolio.pws.cs.ui.ac.id](https://christiano-hosea-myportofolio.pws.cs.ui.ac.id)
 
 ## Progres Mingguan
 
@@ -129,7 +131,6 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
 
    **Full restart** menghentikan lalu menjalankan aplikasi kembali, termasuk membangun ulang kode native. Ini diperlukan setelah mengubah kode Kotlin, Java, Swift, atau Objective-C, serta menambah plugin yang membawa kode native.
 
-> AI disclosure : [ristek.link/AI-DISCLOSURE-PBP](https://ristek.link/AI-DISCLOSURE-PBP)
 
 ---
 
@@ -166,7 +167,7 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
 
 ---
 
-### Assignment 9
+### Tugas 9
 
 1. **Mengapa kita menggunakan `@JsonSerializable(fieldRename: FieldRename.snake)` dan `@JsonKey(includeToJson: false)` alih-alih mengirim objek `Map<String, dynamic>` mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.**
 
@@ -191,3 +192,5 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
    Job `build` (menggunakan `VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2`) berperan sebagai gerbang CI (*Continuous Integration*) yang menjalankan langkah `setup` (`dart run build_runner build --delete-conflicting-outputs`), memeriksa format kode (`dart format`), melakukan analisis statis (`flutter analyze`), menjalankan pengujian (`flutter test`) beserta pengumpulan *coverage*, dan mengecek ambang `min_coverage`. Job `build_apk` berperan sebagai CD (*Continuous Delivery*) dengan `needs: build`, sehingga hanya berjalan jika `build` sukses; ia mengompilasi APK rilis Android (`flutter build apk --release`) dan mengunggah `app-release.apk` sebagai artefak `app-release-apk`.
 
    Berkas `*.g.dart` dimasukkan ke `.gitignore` karena merupakan kode turunan (*generated code*) yang bersifat deterministik dari anotasi `@JsonSerializable`, bukan kode yang ditulis manual. Mengabaikannya di Git menjaga *diff* PR tetap bersih dari ribuan baris *boilerplate* dan menghindari konflik *merge*, sementara lingkungan CI/CD maupun developer dapat menghasilkannya ulang kapan saja lewat `dart run build_runner build --delete-conflicting-outputs`.
+
+> AI disclosure : [ristek.link/AI-DISCLOSURE-PBP](https://ristek.link/AI-DISCLOSURE-PBP)
