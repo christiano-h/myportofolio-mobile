@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 
 /// Exception yang dilempar ketika permintaan API mengembalikan status HTTP non-2xx.
@@ -62,6 +63,43 @@ class ApiClient {
     // Mendekode objek JSON hasil kreasi server (termasuk UUID id yang dibuat Django)
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     return Project.fromJson(decoded);
+  }
+
+  /// Mengambil daftar seluruh pengalaman publik dari endpoint GET /api/v1/experiences/.
+  Future<List<Experience>> getExperiences() async {
+    final response = await _client.get(
+      _uri('/api/v1/experiences/'),
+      headers: const {'Accept': 'application/json'},
+    );
+    _ensureSuccess(response);
+
+    // Mendekode array JSON lalu memetakan setiap elemen menjadi objek Experience
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded
+        .map((item) => Experience.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Mengirim data pengalaman baru ke endpoint POST /api/v1/experiences/ dengan autentikasi token.
+  Future<Experience> createExperience(
+    Experience experience, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/experiences/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        // Menyertakan token DRF pada header Authorization sesuai skema TokenAuthentication
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(experience.toJson()),
+    );
+    _ensureSuccess(response);
+
+    // Mendekode objek JSON hasil kreasi server (termasuk UUID id dan started_at)
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Experience.fromJson(decoded);
   }
 
   /// Menukar kredensial username dan password menjadi token DRF via POST /api/v1/auth/token/.
