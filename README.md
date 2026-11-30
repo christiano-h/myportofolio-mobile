@@ -1,5 +1,7 @@
 # Ano - Portfolio Mobile
 
+[![CI](https://github.com/christiano-h/myportofolio-mobile-/actions/workflows/main.yaml/badge.svg)](https://github.com/christiano-h/myportofolio-mobile-/actions/workflows/main.yaml)
+
 Aplikasi portofolio pribadi berbasis **Flutter** untuk keperluan tugas Pemrograman Berbasis Platform (PBP).
 
 ---
@@ -23,19 +25,33 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
    cd myportofolio-mobile-
    ```
 
-2. Pasang dependency dan periksa kode.
+2. Pasang dependency, hasilkan kode `json_serializable`, dan periksa kode.
 
    ```bash
    flutter pub get
+   dart run build_runner build --delete-conflicting-outputs
    flutter analyze
    ```
 
-3. Siapkan emulator atau perangkat, lalu jalankan aplikasinya.
+3. Siapkan emulator atau perangkat, lalu jalankan aplikasinya. Default `API_BASE_URL` mengarah ke `http://10.0.2.2:8000` (emulator Android). Gunakan `--dart-define=API_BASE_URL=...` untuk menimpa URL backend (misalnya untuk Chrome atau server Django yang sudah di-deploy).
 
    ```bash
    flutter devices
+   # Emulator Android (backend lokal)
    flutter run
+   # Chrome / Flutter Web (backend lokal)
+   #flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+   # Target backend yang sudah di-deploy (Emulator/Android)
+   flutter run --dart-define=API_BASE_URL=https://christiano-hosea-myportofolio.pws.cs.ui.ac.id
+   # Target backend yang sudah di-deploy (Chrome / Flutter Web pada port 8080)
+   flutter run -d chrome --web-port=8080 --dart-define=API_BASE_URL=https://christiano-hosea-myportofolio.pws.cs.ui.ac.id
    ```
+
+   > **Catatan CORS (Flutter Web):** Origin `http://localhost:8080` telah didaftarkan pada `CORS_ALLOWED_ORIGINS` di environment PWS, sehingga pengujian Flutter Web ke server PWS perlu menggunakan `--web-port=8080` (port `5000` di macOS umumnya dipakai AirPlay Receiver).
+
+   **Backend Django (DRF):**
+   - Repositori: [https://github.com/christiano-h/myportofolio](https://github.com/christiano-h/myportofolio)
+   - URL API Deploy (PWS): [https://christiano-hosea-myportofolio.pws.cs.ui.ac.id](https://christiano-hosea-myportofolio.pws.cs.ui.ac.id)
 
 ## Progres Mingguan
 
@@ -43,6 +59,8 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
 - **Tugas 7** — Mengisi identitas pribadi dan membuat tombol Lihat Proyek, Tambah Proyek, serta Logout dengan warna biru, hijau, dan merah. Setiap tombol menampilkan SnackBar sesuai nama tombol yang ditekan.
 - **Tutorial 09** — Menerapkan navigasi `LeftDrawer` dan membuat formulir tambah proyek (`project_form.dart`) menggunakan `StatefulWidget`, `Form`, dan `GlobalKey<FormState>`.
 - **Tugas 8** — Membuat formulir baru Pengalaman (`experience_form.dart`) sesuai model `Experience` Django, menambahkan kartu aksi "Tambah Pengalaman" di beranda via `Navigator.push()`, menambahkan opsi menu drawer bersama via `Navigator.pushReplacement()`, menerapkan validasi input dan `showDatePicker()`, serta menampilkan dialog ringkasan via `AlertDialog`.
+- **Tutorial 10** — Mengintegrasikan model `Project` (`@JsonSerializable`), `ApiClient`, `ProjectListScreen`, `ProjectDetailScreen`, autentikasi token (`AuthState`, `LoginScreen`, `ensureLoggedIn`), serta CI/CD GitHub Actions (`very_good_workflows` + `build_apk`).
+- **Assignment 9** — Mengintegrasikan bagian `Experience` dengan endpoint DRF `/api/v1/experiences/` (`Experience` model, `getExperiences`, `createExperience`, `ExperienceListScreen`, `ExperienceDetailScreen`, dan refactor `ExperienceFormPage` dengan route guard + penanganan `ApiException` 401).
 
 ---
 
@@ -117,7 +135,6 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
 
    **Full restart** menghentikan lalu menjalankan aplikasi kembali, termasuk membangun ulang kode native. Ini diperlukan setelah mengubah kode Kotlin, Java, Swift, atau Objective-C, serta menambah plugin yang membawa kode native.
 
-> AI disclosure : [ristek.link/AI-DISCLOSURE-PBP](https://ristek.link/AI-DISCLOSURE-PBP)
 
 ---
 
@@ -151,3 +168,33 @@ Saya menggunakan Flutter SDK dengan versi Dart yang sesuai `pubspec.yaml`, yaitu
    * **Peran `validate()`**: Ketika tombol Simpan ditekan, pemanggilan `_formKey.currentState!.validate()` akan mengeksekusi semua fungsi `validator` pada seluruh field form di dalam subtree secara otomatis. Jika ada satu saja field yang menghasilkan string galat, form langsung menandai field tersebut dengan warna merah dan menampilkan pesan error di bawahnya, serta mengembalikan nilai boolean `false`. Dialog ringkasan hanya akan dimunculkan jika `validate()` mengembalikan nilai `true`.
    * **Contoh Nilai yang Ditolak**: String yang hanya berisi spasi kosong seperti `"   "` atau `"     "`.
    * **Mengapa jenis input atau papan ketik saja belum cukup?**: Mengatur tipe keyboard (seperti `keyboardType: TextInputType.text`) hanya mengubah tampilan tata letak tombol pada keyboard virtual perangkat pengguna, namun tidak membatasi maupun memeriksa logika isi masukan. Pengguna tetap bisa menekan spasi berulang kali lalu menekan tombol simpan, atau memasukkan teks ratusan karakter yang merusak database. Oleh karena itu, aturan logika validasi manual via `value.trim().isEmpty` dan batas panjang karakter mutlak diperlukan untuk menjamin integritas data sebelum diproses lebih lanjut.
+
+---
+
+### Tugas 9
+
+1. **Mengapa kita menggunakan `@JsonSerializable(fieldRename: FieldRename.snake)` dan `@JsonKey(includeToJson: false)` alih-alih mengirim objek `Map<String, dynamic>` mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.**
+
+   Menggunakan kelas model bertipe kuat (`Experience`) dengan `@JsonSerializable(fieldRename: FieldRename.snake)` memisahkan logika serialisasi dari UI dan menjamin pemetaan nama properti *camelCase* di Dart (misalnya `jobTitle`, `endedAt`, `startedAt`) ke kunci JSON *snake_case* yang diharapkan DRF (`job_title`, `ended_at`, `started_at`) dilakukan secara otomatis oleh `build_runner` tanpa typo manual. Sementara itu, `@JsonKey(includeToJson: false)` mengecualikan field *read-only* yang dihasilkan server (seperti `id`, `started_at`, dan `is_ongoing`) saat melakukan `toJson()` untuk permintaan `POST`.
+
+   **Contoh bug yang dicegah pada model `Experience`**: Jika mengirim `Map<String, dynamic>` mentah secara manual, kesalahan penulisan kunci seperti `'jobTitle'` alih-alih `'job_title'` akan diabaikan atau ditolak oleh `ExperienceSerializer`, atau mengirim nilai `id` / `started_at` kosong/tidak valid dapat menyebabkan error validasi atau perilaku tak terduga pada server. Dengan `@JsonSerializable` dan `includeToJson: false`, ketidaksesuaian nama kunci dan pengiriman field *read-only* dicegah sejak *compile-time* / *code generation*.
+
+2. **Mengapa `Future` yang diteruskan ke `FutureBuilder` harus diinisialisasi di dalam `initState()` alih-alih langsung di dalam `build()`, dan mengapa `ApiClient` sebaiknya melempar `ApiException` daripada mengembalikan `null` pada respons HTTP non-2xx?**
+
+   `build()` di Flutter dapat dipanggil berulang kali setiap kali widget mengalami *rebuild* (misalnya saat animasi, orientasi layar berubah, atau `setState()` dipanggil). Jika `Future` dibuat langsung di dalam `build()`, aplikasi akan mengirim permintaan HTTP baru secara terus-menerus di setiap *rebuild*, menyebabkan boros jaringan dan tampilan berkedip (*loading* berulang). Menginisialisasi `Future` sekali di dalam `initState()` memastikan permintaan jaringan hanya dikirim satu kali saat layar dibuat (dan hanya diulang secara eksplisit saat `_reload()` dipanggil).
+
+   Sementara itu, melempar `ApiException` pada respons non-2xx membuat alur error eksplisit dan terstruktur (`statusCode` dan `message` terbawa ke `snapshot.hasError` di `FutureBuilder` maupun blok `try/on ApiException` di formulir). Jika `ApiClient` mengembalikan `null`, pemanggil tidak dapat membedakan antara "data memang kosong/tidak ada" dan "permintaan gagal karena `401 Unauthorized` atau `500 Server Error`", sehingga aplikasi tidak bisa menampilkan tombol *Retry* atau memicu *logout* otomatis saat `401`.
+
+3. **Bandingkan `SessionAuthentication` milik Django (dari Tutorial 04/07) dengan `TokenAuthentication` milik DRF (dari Tutorial 10). Mengapa `myportfolio_mobile` menggunakan `TokenAuthentication` sementara `SessionAuthentication` tetap diaktifkan pada backend Django?**
+
+   `SessionAuthentication` bersifat *stateful* menggunakan *cookie* sesi dan token CSRF yang dikelola otomatis oleh peramban web. Sebaliknya, `TokenAuthentication` bersifat *stateless*: klien menukar `username` + `password` melalui `/api/v1/auth/token/` untuk mendapatkan *key* token, lalu mengirimkannya pada setiap permintaan terautentikasi lewat header HTTP `Authorization: Token <key>` tanpa bergantung pada *cookie* atau CSRF.
+
+   Aplikasi `myportofolio_mobile` memakai `TokenAuthentication` karena klien mobile native (Android/iOS) tidak memiliki mekanisme *cookie jar* dan manajemen CSRF bawaan seperti browser. Di sisi lain, `SessionAuthentication` tetap dipertahankan di urutan kedua pada `DEFAULT_AUTHENTICATION_CLASSES` agar halaman web Django dan *browsable API* yang diakses dari browser tetap berfungsi normal menggunakan sesi login web yang sudah ada.
+
+4. **Jelaskan peran job `build` (`very_good_workflows`) dan `build_apk` dalam pipeline `.github/workflows/main.yaml` milikmu (termasuk pemeriksaan apa saja yang dijalankan `very_good_workflows` di balik layar). Mengapa berkas `*.g.dart` dimasukkan ke `.gitignore` meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?**
+
+   Job `build` (menggunakan `VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2`) berperan sebagai gerbang CI (*Continuous Integration*) yang menjalankan langkah `setup` (`dart run build_runner build --delete-conflicting-outputs`), memeriksa format kode (`dart format`), melakukan analisis statis (`flutter analyze`), menjalankan pengujian (`flutter test`) beserta pengumpulan *coverage*, dan mengecek ambang `min_coverage`. Job `build_apk` berperan sebagai CD (*Continuous Delivery*) dengan `needs: build`, sehingga hanya berjalan jika `build` sukses; ia mengompilasi APK rilis Android (`flutter build apk --release`) dan mengunggah `app-release.apk` sebagai artefak `app-release-apk`.
+
+   Berkas `*.g.dart` dimasukkan ke `.gitignore` karena merupakan kode turunan (*generated code*) yang bersifat deterministik dari anotasi `@JsonSerializable`, bukan kode yang ditulis manual. Mengabaikannya di Git menjaga *diff* PR tetap bersih dari ribuan baris *boilerplate* dan menghindari konflik *merge*, sementara lingkungan CI/CD maupun developer dapat menghasilkannya ulang kapan saja lewat `dart run build_runner build --delete-conflicting-outputs`.
+
+> AI disclosure : [ristek.link/AI-DISCLOSURE-PBP](https://ristek.link/AI-DISCLOSURE-PBP)
